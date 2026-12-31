@@ -21,7 +21,7 @@ class Tests:
         arguments = [a for a in sys.argv[1:] if not a.startswith("--")]
         self.bin = pathlib.Path(bin_folder or (arguments[0] if arguments else ROOT / "bin"))
         self.exe = self.bin / "AppRecorder.exe"
-        self.home = pathlib.Path(tempfile.mkdtemp(prefix=f"apprecorder_{name}_"))
+        self.home = pathlib.Path(tempfile.mkdtemp(prefix=f"apprecorder_{name}_")).resolve()  # without short names
         self.env = dict(os.environ, APP_RECORDER_HOME=str(self.home), APP_RECORDER_EXE=str(self.exe))
         self.failed = self.passed = 0
         self.processes = []

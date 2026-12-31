@@ -48,6 +48,7 @@ foreach ($file in $files) {
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Compress-Archive -LiteralPath $files -DestinationPath $zip -Force
-$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+# Get-FileHash is missing in Windows PowerShell when a PowerShell 7 session started it through another program.
+$hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($zip))).Replace('-', '').ToLowerInvariant()
 [IO.File]::WriteAllText("$zip.sha256", "$hash  $(Split-Path -Leaf $zip)`n")
 Write-Host "$zip`n$hash"
