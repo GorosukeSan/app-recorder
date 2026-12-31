@@ -1,0 +1,10 @@
+{
+  "name": "app-recorder",
+  "version": "0.1.0",
+  "description": "Lets Claude record or take screenshots of the windows of one Windows application, with only that application's sound, and check the result.",
+  "author": { "name": "GorosukeSan", "url": "https://github.com/GorosukeSan" },
+  "homepage": "https://github.com/GorosukeSan/app-recorder",
+  "repository": "https://github.com/GorosukeSan/app-recorder",
+  "license": "MIT",
+  "keywords": ["windows", "screen-recording", "screenshot", "audio", "mcp"]
+}

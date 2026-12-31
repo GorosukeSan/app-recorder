@@ -1,0 +1,73 @@
+<#
+.SYNOPSIS
+    Installs AppRecorder.exe and AppRecorderGui.exe from the GitHub release that matches this copy of the repository.
+.DESCRIPTION
+    Downloads app-recorder-<version>-win-x64.zip and its .sha256 file, checks the hash and puts the files into -Dest.
+    Nothing is installed when the hash does not match.
+.PARAMETER Dest
+    Target folder. Default: bin in the data folder of the Claude Code plugin when that is known, otherwise bin in this repository.
+.PARAMETER ZipPath
+    Use this local zip instead of downloading one. Its .sha256 file has to lie next to it.
+#>
+[CmdletBinding()]
+param(
+    [string]$Dest,
+    [string]$ZipPath
+)
+
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads in Windows PowerShell very slow
+
+$root = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content -LiteralPath (Join-Path $root 'VERSION') -TotalCount 1).Trim()
+$zipName = "app-recorder-$version-win-x64.zip"
+$releaseUrl = "https://github.com/GorosukeSan/app-recorder/releases/download/v$version"
+
+if (-not $Dest) {
+    $base = if ($env:CLAUDE_PLUGIN_DATA) { $env:CLAUDE_PLUGIN_DATA } else { $root }
+    $Dest = Join-Path $base 'bin'
+}
+$Dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Dest)
+
+$work = Join-Path ([IO.Path]::GetTempPath()) "app-recorder-setup-$([guid]::NewGuid().ToString('N'))"
+New-Item -ItemType Directory -Path $work | Out-Null
+try {
+    if ($ZipPath) {
+        $zip = (Resolve-Path -LiteralPath $ZipPath).ProviderPath
+        $hashFile = "$zip.sha256"
+        if (-not (Test-Path -LiteralPath $hashFile)) { throw "The hash file is missing: $hashFile" }
+    } else {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $zip = Join-Path $work $zipName
+        $hashFile = "$zip.sha256"
+        Write-Host "Downloading $releaseUrl/$zipName"
+        Invoke-WebRequest -UseBasicParsing -Uri "$releaseUrl/$zipName" -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing -Uri "$releaseUrl/$zipName.sha256" -OutFile $hashFile
+    }
+
+    $expected = ((Get-Content -LiteralPath $hashFile -TotalCount 1) -split '\s+')[0]
+    if ($expected -notmatch '^[0-9a-fA-F]{64}$') { throw "Not a SHA-256 file: $hashFile" }
+    $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+    if ($actual -ne $expected) { throw "The SHA-256 of the zip does not match. Expected $expected, got $actual. Nothing was installed." }
+
+    $files = Join-Path $work 'files'
+    Expand-Archive -LiteralPath $zip -DestinationPath $files
+    $exe = Join-Path $files 'AppRecorder.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { throw 'The zip does not contain AppRecorder.exe.' }
+    $found = (& $exe version | ConvertFrom-Json).version
+    if ($found -ne $version) { throw "The zip contains version $found instead of $version." }
+
+    # A running program cannot be replaced. Found out before copying, so that both programs keep the same version.
+    foreach ($name in 'AppRecorder.exe', 'AppRecorderGui.exe') {
+        if (-not (Test-Path -LiteralPath (Join-Path $files $name))) { throw "The zip does not contain $name." }
+        $old = Join-Path $Dest $name
+        if (-not (Test-Path -LiteralPath $old)) { continue }
+        try { [IO.File]::Open($old, 'Open', 'ReadWrite', 'None').Dispose() }
+        catch { throw "$old is in use or write-protected. Stop all recordings, close AppRecorder, then run this script again. Nothing was installed." }
+    }
+    New-Item -ItemType Directory -Force -Path $Dest | Out-Null
+    Copy-Item -Path (Join-Path $files '*') -Destination $Dest -Recurse -Force
+    Write-Host "Installed AppRecorder $version in $Dest"
+} finally {
+    Remove-Item -LiteralPath $work -Recurse -Force
+}

@@ -1,0 +1,39 @@
+#include <windows.h>
+#include <commctrl.h>
+#include "resource.h"
+#include "version.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+
+IDI_APP ICON "../../assets/icon.ico"
+
+#include "version_info.rc"
+
+IDD_ADVANCED DIALOGEX 0, 0, 264, 206
+STYLE DS_SHELLFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Advanced options"
+FONT 9, "Segoe UI", 400, 0, 0x1
+BEGIN
+    GROUPBOX        "Picture", -1, 7, 7, 250, 68
+    LTEXT           "&Layout:", -1, 15, 21, 62, 8
+    COMBOBOX        IDC_LAYOUT, 79, 19, 170, 60, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Background color:", -1, 15, 39, 62, 8
+    EDITTEXT        IDC_BACKGROUND, 79, 37, 60, 13, ES_AUTOHSCROLL
+    CONTROL         "", IDC_SWATCH, "Static", SS_OWNERDRAW, 143, 37, 20, 13
+    PUSHBUTTON      "&Choose...", IDC_CHOOSE_COLOR, 167, 36, 50, 14
+    AUTOCHECKBOX    "&Follow the app's front window (window with menus and pop-ups)", IDC_FOLLOW_FRONT, 15, 57, 234, 10
+
+    GROUPBOX        "Smaller copy", -1, 7, 80, 250, 32
+    LTEXT           "&Size up to (MB):", -1, 15, 95, 62, 8
+    EDITTEXT        IDC_SMALL_SIZE, 79, 93, 40, 13, ES_AUTOHSCROLL
+    LTEXT           "&Height up to (pixels):", -1, 131, 95, 74, 8
+    EDITTEXT        IDC_SMALL_HEIGHT, 209, 93, 40, 13, ES_AUTOHSCROLL | ES_NUMBER
+
+    GROUPBOX        "Contact sheet", -1, 7, 117, 250, 60
+    LTEXT           "F&rames:", -1, 15, 132, 62, 8
+    EDITTEXT        IDC_SHEET_SPEC, 79, 130, 170, 13, ES_AUTOHSCROLL
+    LTEXT           "2-3:every=5:cols=5 shows every 5th frame from 2 to 3 seconds in 5 columns; all:count=20 shows 20 frames of the whole recording.", -1, 79, 146, 170, 26
+
+    DEFPUSHBUTTON   "OK", IDOK, 153, 185, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 207, 185, 50, 14
+END

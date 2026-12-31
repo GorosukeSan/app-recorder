@@ -1,0 +1,12 @@
+{
+  "name": "app-recorder",
+  "description": "AppRecorder: record one Windows application with only its own sound.",
+  "owner": { "name": "GorosukeSan", "url": "https://github.com/GorosukeSan" },
+  "plugins": [
+    {
+      "name": "app-recorder",
+      "source": "./",
+      "description": "Lets Claude record or take screenshots of the windows of one Windows application."
+    }
+  ]
+}
